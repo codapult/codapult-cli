@@ -8,6 +8,7 @@ import {
   ENV_FILE_NAME,
   getProjectEnvOptions,
   loadProjectEnv,
+  parseEnvFile,
 } from '../../utils/project-env.js';
 import {
   findEnvIssues,
@@ -18,42 +19,6 @@ import {
   getProjectEnvValue,
 } from '../../utils/env-config.js';
 import { envSourceSchema } from './schemas.js';
-
-export interface EnvEntry {
-  key: string;
-  value: string;
-  comment?: string;
-  required: boolean;
-}
-
-export function parseEnvFile(content: string): EnvEntry[] {
-  const entries: EnvEntry[] = [];
-  let lastComment = '';
-
-  for (const line of content.split('\n')) {
-    const trimmed = line.trim();
-
-    if (trimmed.startsWith('#') && !trimmed.startsWith('# ---') && !trimmed.startsWith('# ===')) {
-      lastComment = trimmed.slice(1).trim();
-      continue;
-    }
-
-    const match = /^([A-Z_][A-Z0-9_]*)\s*=\s*"?(.*?)"?\s*$/.exec(trimmed);
-    if (match) {
-      entries.push({
-        key: match[1],
-        value: match[2],
-        comment: lastComment || undefined,
-        required: !line.startsWith('#'),
-      });
-      lastComment = '';
-    } else {
-      lastComment = '';
-    }
-  }
-
-  return entries;
-}
 
 const SENSITIVE_PATTERNS = [/SECRET/i, /KEY/i, /TOKEN/i, /PASSWORD/i, /CREDENTIAL/i];
 
@@ -98,7 +63,8 @@ export function registerEnvTools(server: McpServer): void {
     ({ env_source }) => {
       const root = checkProjectRoot('throw');
       const example = parseEnvFile(readProjectFile(root, ENV_EXAMPLE_FILE_NAME) ?? '');
-      const local = parseEnvFile(loadProjectEnv(root, getProjectEnvOptions(env_source)).content);
+      const envContent = loadProjectEnv(root, getProjectEnvOptions(env_source)).content;
+      const local = parseEnvFile(envContent).filter((entry) => entry.required);
       const localKeys = new Set(local.map((entry) => entry.key));
       const missing = example
         .filter((entry) => entry.required && !localKeys.has(entry.key))
@@ -111,7 +77,6 @@ export function registerEnvTools(server: McpServer): void {
       const extra = local
         .filter((entry) => !example.some((candidate) => candidate.key === entry.key))
         .map((entry) => entry.key);
-      const envContent = loadProjectEnv(root, getProjectEnvOptions(env_source)).content;
       const validationIssues = findEnvIssues(envContent, root);
       return {
         content: [
@@ -162,7 +127,11 @@ export function registerEnvTools(server: McpServer): void {
       const envPath = resolve(root, ENV_FILE_NAME);
       const fileExisted = existsSync(envPath);
       const currentContent = fileExisted ? readFileSync(envPath, 'utf-8') : '';
-      const currentKeys = new Set(parseEnvFile(currentContent).map((entry) => entry.key));
+      const currentKeys = new Set(
+        parseEnvFile(currentContent)
+          .filter((entry) => entry.required)
+          .map((entry) => entry.key),
+      );
       const missing = parseEnvFile(exampleContent).filter(
         (entry) => entry.required && !currentKeys.has(entry.key),
       );
@@ -236,7 +205,7 @@ export function registerEnvTools(server: McpServer): void {
         };
 
       const exampleContent = readProjectFile(root, ENV_EXAMPLE_FILE_NAME) ?? '';
-      const localEntries = parseEnvFile(localContent);
+      const localEntries = parseEnvFile(localContent).filter((entry) => entry.required);
       const exampleEntries = parseEnvFile(exampleContent);
       const localKeys = new Set(localEntries.map((e) => e.key));
 

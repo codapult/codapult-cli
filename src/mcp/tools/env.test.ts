@@ -67,6 +67,25 @@ describe('registerEnvTools', () => {
     ]);
   });
 
+  describe('codapult_env_check', () => {
+    it('treats commented local assignments as missing', () => {
+      const server = createMockServer();
+      registerEnvTools(server as never);
+
+      mockedExists.mockReturnValue(true);
+      mockedRead.mockReturnValue('# AUTH_PROVIDER=better-auth\n');
+      mockedReadProject.mockImplementation((_root, path) =>
+        path === ENV_EXAMPLE_FILE_NAME ? 'AUTH_PROVIDER=better-auth\n' : undefined,
+      );
+
+      const handler = server.tools.find((t) => t.name === 'codapult_env_check')!.handler;
+      const result = handler({});
+      const parsed = JSON.parse(result.content[0].text) as { missing: string[] };
+
+      expect(parsed.missing).toEqual(['AUTH_PROVIDER']);
+    });
+  });
+
   describe('codapult_env_schema', () => {
     it(`parses ${ENV_EXAMPLE_FILE_NAME} entries with comments`, () => {
       const server = createMockServer();

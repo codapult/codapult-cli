@@ -6,46 +6,11 @@ import {
   ENV_FILE_NAME,
   getProjectEnvSource,
   loadProjectEnv,
+  parseEnvFile,
   type ProjectEnvOptions,
 } from '../utils/project-env.js';
 import { heading, success, fail, info, dim, warn, confirm } from '../utils/ui.js';
 import { renderStructuredReport, summarizeChecks } from '../utils/check-report.js';
-
-interface EnvEntry {
-  key: string;
-  value: string;
-  comment?: string;
-  required: boolean;
-}
-
-function parseEnvFile(content: string): EnvEntry[] {
-  const entries: EnvEntry[] = [];
-  let lastComment = '';
-
-  for (const line of content.split('\n')) {
-    const trimmed = line.trim();
-
-    if (trimmed.startsWith('#') && !trimmed.startsWith('# ---') && !trimmed.startsWith('# ===')) {
-      lastComment = trimmed.slice(1).trim();
-      continue;
-    }
-
-    const match = /^([A-Z_][A-Z0-9_]*)\s*=\s*"?(.*?)"?\s*$/.exec(trimmed);
-    if (match) {
-      entries.push({
-        key: match[1],
-        value: match[2],
-        comment: lastComment || undefined,
-        required: !line.startsWith('#'),
-      });
-      lastComment = '';
-    } else {
-      lastComment = '';
-    }
-  }
-
-  return entries;
-}
 
 // ---------------------------------------------------------------------------
 // codapult env check
@@ -71,7 +36,7 @@ export function envCheckCommand(options: ProjectEnvOptions = {}): void {
 
   const exampleEntries = parseEnvFile(readFileSync(examplePath, 'utf-8'));
   const localContent = env.content;
-  const localEntries = parseEnvFile(localContent);
+  const localEntries = parseEnvFile(localContent).filter((entry) => entry.required);
   const localKeys = new Set(localEntries.map((e) => e.key));
 
   const requiredKeys = exampleEntries.filter((e) => e.required);
@@ -157,7 +122,7 @@ export async function envSyncCommand(options: ProjectEnvOptions = {}): Promise<v
 
   const exampleEntries = parseEnvFile(readFileSync(examplePath, 'utf-8'));
   const localContent = readFileSync(localPath, 'utf-8');
-  const localEntries = parseEnvFile(localContent);
+  const localEntries = parseEnvFile(localContent).filter((entry) => entry.required);
   const localKeys = new Set(localEntries.map((e) => e.key));
 
   const newEntries = exampleEntries.filter((e) => e.required && !localKeys.has(e.key));

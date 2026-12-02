@@ -5,6 +5,7 @@ import {
   getProjectEnvOptions,
   getProjectEnvSource,
   loadProjectEnv,
+  parseEnvFile,
 } from './project-env.js';
 
 vi.mock('node:fs');
@@ -20,6 +21,27 @@ beforeEach(() => {
 });
 
 describe('project-env', () => {
+  it('parses required and commented optional environment assignments', () => {
+    const entries = parseEnvFile(
+      '# Required setting\nAUTH_PROVIDER=better-auth\n# Optional setting\n# DATABASE_URL=postgres://localhost/app\n',
+    );
+
+    expect(entries).toEqual([
+      {
+        key: 'AUTH_PROVIDER',
+        value: 'better-auth',
+        comment: 'Required setting',
+        required: true,
+      },
+      {
+        key: 'DATABASE_URL',
+        value: 'postgres://localhost/app',
+        comment: 'Optional setting',
+        required: false,
+      },
+    ]);
+  });
+
   it('defaults to file env source', () => {
     expect(getProjectEnvSource()).toBe('file');
   });
