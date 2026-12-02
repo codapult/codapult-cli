@@ -18,6 +18,7 @@ import {
   patchEnvFile,
   patchPackageJson,
 } from '../../utils/patchers.js';
+import { updatePluginSchemaTables } from '../../utils/plugin-workflows.js';
 import { envSourceSchema } from './schemas.js';
 
 export function registerPluginTools(server: McpServer): void {
@@ -375,25 +376,7 @@ export function registerPluginTools(server: McpServer): void {
           continue;
         }
 
-        const updatedSqlite = manifest.install.schemaTables
-          ? patchSchemaTables(
-              root,
-              manifest.name,
-              pluginDir,
-              manifest.install.schemaTables,
-              'update',
-            )
-          : false;
-        const updatedPostgres = manifest.install.schemaTablesPg
-          ? patchSchemaTablesPg(
-              root,
-              manifest.name,
-              pluginDir,
-              manifest.install.schemaTablesPg,
-              'update',
-            )
-          : false;
-        const updated = updatedSqlite || updatedPostgres;
+        const { updated } = updatePluginSchemaTables(root, manifest, pluginDir);
 
         const imports = manifest.install.schemaImports;
         if (updated && imports && imports.length > 0) {

@@ -22,6 +22,7 @@ import {
   patchEnvFile,
   patchPackageJson,
 } from '../utils/patchers.js';
+import { updatePluginSchemaTables } from '../utils/plugin-workflows.js';
 import { heading, success, fail, warn, info, dim, confirm } from '../utils/ui.js';
 
 function execQuiet(args: string[], cwd: string): boolean {
@@ -440,31 +441,11 @@ export async function pluginsMigrateCommand(
       continue;
     }
 
-    let updated = false;
-    if (manifest.install.schemaTables) {
-      const sqliteUpdated = patchSchemaTables(
-        root,
-        manifest.name,
-        pluginDir,
-        manifest.install.schemaTables,
-        'update',
-      );
-      if (sqliteUpdated) success(`${manifest.name}: schema updated in schema.ts`);
-      updated ||= sqliteUpdated;
-    }
-    if (manifest.install.schemaTablesPg) {
-      const postgresUpdated = patchSchemaTablesPg(
-        root,
-        manifest.name,
-        pluginDir,
-        manifest.install.schemaTablesPg,
-        'update',
-      );
-      if (postgresUpdated) success(`${manifest.name}: schema updated in schema-pg.ts`);
-      updated ||= postgresUpdated;
-    }
+    const schemaUpdate = updatePluginSchemaTables(root, manifest, pluginDir);
+    if (schemaUpdate.sqliteUpdated) success(`${manifest.name}: schema updated in schema.ts`);
+    if (schemaUpdate.postgresUpdated) success(`${manifest.name}: schema updated in schema-pg.ts`);
 
-    if (updated) {
+    if (schemaUpdate.updated) {
       schemaUpdated = true;
     } else {
       dim(`${manifest.name}: schemas are already up to date.`);
