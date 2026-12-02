@@ -339,6 +339,8 @@ const MODULE_REMOVALS: {
       'src/components/dashboard',
       'src/components/admin',
       'src/app/api/admin',
+      'src/lib/jobs/contracts.ts',
+      'src/lib/perf/thresholds.ts',
       'src/lib/actions/admin.ts',
       'src/lib/actions/admin.test.ts',
       'src/lib/actions/impersonation.ts',
@@ -375,7 +377,6 @@ const MODULE_REMOVALS: {
       'src/lib/ai/embeddings',
       'src/lib/ai/vector-store',
       'src/lib/ai/rag.ts',
-      'src/lib/ai/rag.test.ts',
       'src/app/api/ai/index',
       'src/app/api/ai/search',
     ],
@@ -388,7 +389,7 @@ const MODULE_REMOVALS: {
       'src/components/ai/AgentBuilder.tsx',
       'src/components/ai/AgentSelector.tsx',
       'src/lib/ai/tools/agent-runner.ts',
-      'src/lib/ai/tools/agent-runner.test.ts',
+      'src/lib/ai/tests/tools-agents.integration.test.ts',
       'src/hooks/ai/useAgents.ts',
     ],
     label: 'AI Agents',
@@ -399,6 +400,8 @@ const MODULE_REMOVALS: {
       `${APP}/(protected)/(dashboard)/dashboard/ai/batch`,
       'src/components/ai/BatchJobManager.tsx',
       'src/lib/ai/batch',
+      'src/lib/ai/tests/batch-playground.integration.test.ts',
+      'src/hooks/ai/useBatchJobs.ts',
     ],
     label: 'AI Batch',
   },
@@ -408,7 +411,9 @@ const MODULE_REMOVALS: {
       `${APP}/(protected)/(dashboard)/dashboard/ai/playground`,
       'src/components/ai/AIPlayground.tsx',
       'src/components/ai/PlaygroundComparison.tsx',
+      'src/hooks/ai/usePlayground.ts',
       'src/lib/ai/playground',
+      'src/lib/ai/tests/batch-playground.integration.test.ts',
     ],
     label: 'AI Playground',
   },
@@ -424,7 +429,6 @@ const MODULE_REMOVALS: {
       'src/lib/rss.test.ts',
       'src/app/(marketing)/rss.xml',
       `${APP}/(public)/(marketing)/rss.xml`,
-      `${APP}/rss.xml`,
     ],
     label: 'Blog',
   },
@@ -436,6 +440,9 @@ const MODULE_REMOVALS: {
       'src/components/dashboard/TeamSwitcher.tsx',
       'src/components/dashboard/TeamSettings.tsx',
       'src/components/dashboard/AcceptInvitationButton.tsx',
+      'src/components/dashboard/OrganizationAvatar.tsx',
+      'src/components/dashboard/useActiveWorkspace.ts',
+      'src/components/dashboard/overview/DashboardWorkspaceChooser.tsx',
       'src/lib/db/organizations.ts',
       'src/lib/actions/organizations.ts',
       'src/lib/actions/organizations.test.ts',
@@ -582,6 +589,7 @@ const MODULE_REMOVALS: {
       'src/lib/workflows',
       'src/app/api/workflows',
       'src/components/dashboard/WorkflowBuilder.tsx',
+      'src/components/dashboard/overview/DashboardRecentRunsCard.tsx',
     ],
     label: 'Workflow Automation',
   },
@@ -591,7 +599,6 @@ const MODULE_REMOVALS: {
       `${APP}/(protected)/(admin)/admin/promotions`,
       'src/components/admin/PromotionDurationFields.tsx',
       'src/lib/actions/promotions.ts',
-      'src/lib/actions/promotions.test.ts',
     ],
     label: 'Promotions',
   },
@@ -615,7 +622,7 @@ const MODULE_REMOVALS: {
       'src/lib/promotions',
       'src/lib/payments/promotion-checkout.ts',
       'src/lib/payments/promotion-webhook.ts',
-      'src/lib/payments/promotion-webhook-data.ts',
+      'src/lib/payments/payment-webhook-data.ts',
     ],
     label: 'Promotions & Referral Program',
   },
@@ -648,6 +655,7 @@ const MODULE_REMOVALS: {
       'src/app/api/audit-log',
       'src/lib/activity-log.ts',
       'src/components/dashboard/AuditLog.tsx',
+      'src/components/admin/AdminRecentActivityCard.tsx',
     ],
     label: 'Audit Log',
   },
@@ -776,21 +784,27 @@ const PRUNE_MARKER_FILES = [
   'src/components/MdxContent.tsx',
   'src/components/dashboard/sidebar/Sidebar.tsx',
   'src/components/dashboard/sidebar/SidebarContent.tsx',
+  'src/components/dashboard/overview/DashboardOverviewStats.tsx',
+  'src/components/dashboard/overview/DashboardOverviewCharts.tsx',
+  'src/components/admin/AdminGrowthChart.tsx',
   'src/components/ai/ChatUI.tsx',
   'src/components/ai/index.ts',
   'src/proxy.ts',
   'src/proxy.test.ts',
+  'src/lib/proxy/paths.ts',
   `${APP}/(public)/layout.tsx`,
   `${APP}/(public)/(auth)/layout.tsx`,
   `${APP}/(public)/(auth)/sign-in/page.tsx`,
   `${APP}/(public)/(auth)/sign-up/page.tsx`,
   `${APP}/(public)/(marketing)/page.tsx`,
   `${APP}/(protected)/(dashboard)/layout.tsx`,
+  `${APP}/(protected)/(dashboard)/dashboard/page.tsx`,
   `${APP}/(protected)/(dashboard)/dashboard/analytics/page.tsx`,
   `${APP}/(protected)/(dashboard)/dashboard/billing/page.tsx`,
   `${APP}/(protected)/(dashboard)/dashboard/reports/page.tsx`,
   `${APP}/(protected)/(dashboard)/dashboard/settings/page.tsx`,
   `${APP}/(protected)/(admin)/layout.tsx`,
+  `${APP}/(protected)/(admin)/admin/page.tsx`,
   'src/lib/validation.ts',
   'src/lib/ai/api.ts',
   'src/lib/ai/api-schemas.ts',
@@ -798,6 +812,7 @@ const PRUNE_MARKER_FILES = [
   'src/lib/ai/tools/manager.ts',
   'src/lib/ai/tools/types.ts',
   'src/hooks/ai/useGateway.ts',
+  'src/hooks/ai/index.ts',
   'src/lib/ai/metering/logger.ts',
   'src/lib/ai/metering/types.ts',
   'src/lib/ai/rag.ts',
@@ -833,18 +848,20 @@ const PRUNE_MARKER_FILES = [
   'src/lib/usage.ts',
   'src/lib/access-control.ts',
   'src/lib/access-control.test.ts',
+  'src/lib/dashboard/contracts.ts',
+  'src/lib/dashboard/overview.ts',
   'src/lib/db/schema.ts',
   'src/lib/db/schema-pg.ts',
   'src/lib/db/admin.ts',
+  'src/lib/db/dashboard.ts',
   'src/lib/onboarding/checks.ts',
   'src/lib/organizations/context.ts',
+  'src/lib/proxy/referrals.ts',
   'src/config/env.ts',
   'src/config/navigation.ts',
   'src/config/marketing.test.ts',
   'src/config/env-schema.ts',
   'src/instrumentation.ts',
-  'src/proxy.ts',
-  'src/proxy.test.ts',
   'scripts/seed.ts',
 ] as const;
 
@@ -1028,12 +1045,17 @@ function pruneMarkedBlocks(
           out.push(...processLines(replacement));
         }
       } else {
-        out.push(lines[i]);
-        const bodyEnd = replaceIndex ?? endIndex;
-        out.push(...processLines(lines.slice(i + 1, bodyEnd)));
-        if (replaceIndex !== undefined) {
-          out.push(lines[replaceIndex]);
-          out.push(...processLines(lines.slice(replaceIndex + 1, endIndex)));
+        if (replaceIndex !== undefined && cleanMarkers) {
+          out.push(lines[i]);
+          out.push(...processLines(lines.slice(i + 1, replaceIndex)));
+        } else {
+          out.push(lines[i]);
+          const bodyEnd = replaceIndex ?? endIndex;
+          out.push(...processLines(lines.slice(i + 1, bodyEnd)));
+          if (replaceIndex !== undefined) {
+            out.push(lines[replaceIndex]);
+            out.push(...processLines(lines.slice(replaceIndex + 1, endIndex)));
+          }
         }
         out.push(lines[endIndex]);
       }
