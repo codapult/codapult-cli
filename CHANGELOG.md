@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.3](https://github.com/codapult/codapult-cli/compare/v0.23.2...v0.23.3) (2026-12-03)
+
+### Bug Fixes
+
+* **setup:** cover module removal edge cases ([a5a5d4c](https://github.com/codapult/codapult-cli/commit/a5a5d4c140b93c9451af95ee85d5ccbe782643f5))
+
 ## [0.23.2](https://github.com/codapult/codapult-cli/compare/v0.23.1...v0.23.2) (2026-11-19)
 
 ### Bug Fixes
