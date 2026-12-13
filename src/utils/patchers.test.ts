@@ -518,8 +518,7 @@ describe('patchPages', () => {
 
   it('backs up a user-written page at a different extension before writing the stub', () => {
     const pages = {
-      'src/app/[locale]/(public)/(marketing)/welcome/page.ts':
-        '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/[locale]/(public)/(marketing)/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const userTsx = '/project/src/app/[locale]/(public)/(marketing)/welcome/page.tsx';
 
@@ -529,24 +528,24 @@ describe('patchPages', () => {
       'export default function Welcome(): JSX.Element { return <div>old</div>; }',
     );
 
-    patchPages(ROOT, 'onboarding', pages, 'add');
+    patchPages(ROOT, 'crm', pages, 'add');
 
-    expect(mockedRename).toHaveBeenCalledWith(userTsx, `${userTsx}.codapult-bak-onboarding`);
+    expect(mockedRename).toHaveBeenCalledWith(userTsx, `${userTsx}.codapult-bak-crm`);
     const writtenPath = mockedWrite.mock.calls[0][0] as string;
     const writtenContent = mockedWrite.mock.calls[0][1] as string;
     expect(writtenPath).toContain('page.ts');
     expect(writtenPath).not.toMatch(/page\.tsx$/);
     expect(writtenContent).toContain(
-      "export { default } from '@codapult/plugin-onboarding/pages/welcome';",
+      "export { default } from '@codapult/plugin-crm/pages/welcome';",
     );
   });
 
   it('does not re-backup when a backup already exists (idempotent re-install)', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const userTsx = '/project/src/app/welcome/page.tsx';
-    const backup = `${userTsx}.codapult-bak-onboarding`;
+    const backup = `${userTsx}.codapult-bak-crm`;
 
     mockedExists.mockImplementation((p) => {
       const path = p as string;
@@ -554,7 +553,7 @@ describe('patchPages', () => {
     });
     mockedRead.mockReturnValue('export default function UserPage() {}');
 
-    patchPages(ROOT, 'onboarding', pages, 'add');
+    patchPages(ROOT, 'crm', pages, 'add');
 
     expect(mockedRename).not.toHaveBeenCalled();
     expect(mockedRm).toHaveBeenCalledWith(userTsx);
@@ -562,14 +561,14 @@ describe('patchPages', () => {
 
   it('silently overwrites sibling plugin stubs without creating a backup', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const siblingStub = '/project/src/app/welcome/page.tsx';
 
     mockedExists.mockImplementation((p) => (p as string) === siblingStub);
     mockedRead.mockReturnValue("export { default } from 'some-other-package/pages/welcome';\n");
 
-    patchPages(ROOT, 'onboarding', pages, 'add');
+    patchPages(ROOT, 'crm', pages, 'add');
 
     expect(mockedRename).not.toHaveBeenCalled();
     expect(mockedRm).toHaveBeenCalledWith(siblingStub);
@@ -577,15 +576,15 @@ describe('patchPages', () => {
 
   it('is idempotent when the same stub was written previously', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const targetPath = '/project/src/app/welcome/page.ts';
-    const stub = "export { default } from '@codapult/plugin-onboarding/pages/welcome';\n";
+    const stub = "export { default } from '@codapult/plugin-crm/pages/welcome';\n";
 
     mockedExists.mockImplementation((p) => (p as string) === targetPath);
     mockedRead.mockReturnValue(stub);
 
-    patchPages(ROOT, 'onboarding', pages, 'add');
+    patchPages(ROOT, 'crm', pages, 'add');
 
     expect(mockedRename).not.toHaveBeenCalled();
     expect(mockedRm).not.toHaveBeenCalled();
@@ -595,14 +594,14 @@ describe('patchPages', () => {
 
   it('throws PageConflictError when onConflict is "fail"', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const userTsx = '/project/src/app/welcome/page.tsx';
 
     mockedExists.mockImplementation((p) => (p as string) === userTsx);
     mockedRead.mockReturnValue('export default function User() {}');
 
-    expect(() => patchPages(ROOT, 'onboarding', pages, 'add', { onConflict: 'fail' })).toThrow(
+    expect(() => patchPages(ROOT, 'crm', pages, 'add', { onConflict: 'fail' })).toThrow(
       PageConflictError,
     );
     expect(mockedRename).not.toHaveBeenCalled();
@@ -611,7 +610,7 @@ describe('patchPages', () => {
 
   it('restores backup files on remove', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
 
     // Target page.ts exists; its directory has one matching backup entry.
@@ -626,23 +625,23 @@ describe('patchPages', () => {
     mockedReaddir.mockImplementation((d) => {
       const dir = d as string;
       if (dir === '/project/src/app/welcome') {
-        return ['page.tsx.codapult-bak-onboarding'] as unknown as ReturnType<typeof readdirSync>;
+        return ['page.tsx.codapult-bak-crm'] as unknown as ReturnType<typeof readdirSync>;
       }
       return [];
     });
 
-    patchPages(ROOT, 'onboarding', pages, 'remove');
+    patchPages(ROOT, 'crm', pages, 'remove');
 
     expect(mockedRm).toHaveBeenCalledWith('/project/src/app/welcome/page.ts');
     expect(mockedRename).toHaveBeenCalledWith(
-      '/project/src/app/welcome/page.tsx.codapult-bak-onboarding',
+      '/project/src/app/welcome/page.tsx.codapult-bak-crm',
       '/project/src/app/welcome/page.tsx',
     );
   });
 
   it('does not restore a backup when a live file already occupies its target name', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
 
     const live = '/project/src/app/welcome/page.tsx';
@@ -657,14 +656,14 @@ describe('patchPages', () => {
     mockedReaddir.mockImplementation((d) => {
       const dir = d as string;
       if (dir === '/project/src/app/welcome') {
-        return ['page.ts', 'page.tsx', 'page.tsx.codapult-bak-onboarding'] as unknown as ReturnType<
+        return ['page.ts', 'page.tsx', 'page.tsx.codapult-bak-crm'] as unknown as ReturnType<
           typeof readdirSync
         >;
       }
       return [];
     });
 
-    patchPages(ROOT, 'onboarding', pages, 'remove');
+    patchPages(ROOT, 'crm', pages, 'remove');
 
     expect(mockedRename).not.toHaveBeenCalled();
   });
@@ -673,7 +672,7 @@ describe('patchPages', () => {
 describe('findPageConflicts', () => {
   it('reports a sibling file at a different Next.js page extension', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const sibling = '/project/src/app/welcome/page.tsx';
 
@@ -689,21 +688,19 @@ describe('findPageConflicts', () => {
 
   it('returns [] when the only file at the target path is our own stub', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const target = '/project/src/app/welcome/page.ts';
 
     mockedExists.mockImplementation((p) => (p as string) === target);
-    mockedRead.mockReturnValue(
-      "export { default } from '@codapult/plugin-onboarding/pages/welcome';\n",
-    );
+    mockedRead.mockReturnValue("export { default } from '@codapult/plugin-crm/pages/welcome';\n");
 
     expect(findPageConflicts(ROOT, pages)).toEqual([]);
   });
 
   it('flags foreign stubs as conflicts but marks them isStub=true', () => {
     const pages = {
-      'src/app/welcome/page.ts': '@codapult/plugin-onboarding/pages/welcome',
+      'src/app/welcome/page.ts': '@codapult/plugin-crm/pages/welcome',
     };
     const sibling = '/project/src/app/welcome/page.tsx';
 
@@ -777,7 +774,7 @@ describe('findPageBackups', () => {
         return ['welcome', 'other.txt'] as unknown as ReturnType<typeof readdirSync>;
       }
       if (dir === '/project/src/app/welcome') {
-        return ['page.ts', 'page.tsx.codapult-bak-onboarding'] as unknown as ReturnType<
+        return ['page.ts', 'page.tsx.codapult-bak-crm'] as unknown as ReturnType<
           typeof readdirSync
         >;
       }
@@ -790,7 +787,7 @@ describe('findPageBackups', () => {
     });
 
     const backups = findPageBackups(ROOT);
-    expect(backups).toEqual(['src/app/welcome/page.tsx.codapult-bak-onboarding']);
+    expect(backups).toEqual(['src/app/welcome/page.tsx.codapult-bak-crm']);
   });
 
   it('returns [] when src/app does not exist', () => {

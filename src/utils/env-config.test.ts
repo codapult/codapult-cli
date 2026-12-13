@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { getFeatures } from './env-config.js';
-import { writeProjectEnvSources } from './test-project-env.js';
+import { writeProjectEnvSources } from '../../test-utils/project-env.mjs';
 
 const projectRoot = mkdtempSync(join(tmpdir(), 'codapult-env-config-'));
 writeProjectEnvSources(projectRoot);
@@ -19,7 +19,6 @@ describe('getFeatures', () => {
       blog: true,
       promotions: true,
       plugins: true,
-      compare: true,
       seo: true,
       ai: false,
       aiChat: false,
@@ -38,7 +37,6 @@ describe('getFeatures', () => {
       blog: true,
       promotions: true,
       plugins: true,
-      compare: false,
       seo: false,
       ai: true,
       aiChat: true,

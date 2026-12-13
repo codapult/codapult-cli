@@ -75,7 +75,7 @@ describe('generatePageCommand', () => {
     mockedFindRoot.mockReturnValue(undefined);
 
     expect(() => generatePageCommand('test')).toThrow('process.exit');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(vi.spyOn(process, 'exit')).toHaveBeenCalledWith(1);
   });
 });
 
@@ -167,6 +167,6 @@ describe('generatePluginCommand', () => {
     mockedExists.mockReturnValue(true);
 
     expect(() => generatePluginCommand('existing')).toThrow('process.exit');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(vi.spyOn(process, 'exit')).toHaveBeenCalledWith(1);
   });
 });

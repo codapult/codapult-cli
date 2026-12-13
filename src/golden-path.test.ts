@@ -6,7 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setupCommand } from './commands/setup.js';
 import { createMcpServer } from './mcp/server-factory.js';
-import { writeProjectEnvSources } from './utils/test-project-env.js';
+import { writeProjectEnvSources } from '../test-utils/project-env.mjs';
 
 const originalCwd = process.cwd();
 
@@ -35,7 +35,7 @@ function createProjectFixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'codapult-golden-path-'));
   mkdirSync(join(root, 'src/config'), { recursive: true });
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'codapult', version: '0.1.0' }));
-  writeFileSync(join(root, '.env.example'), 'APP_MODE="full"\nNEXT_PUBLIC_APP_NAME="Codapult"\n');
+  writeFileSync(join(root, '.env.example'), 'APP_MODE="full"\n');
   writeProjectEnvSources(root);
   return root;
 }
@@ -65,7 +65,8 @@ describe('Codapult golden path contract', () => {
     const mcpConfig = JSON.parse(readFileSync(join(root, '.cursor/mcp.json'), 'utf8')) as {
       mcpServers: { codapult: { args: string[] } };
     };
-    expect(env).toContain('APP_MODE=demo');
+    expect(env).toContain('APP_MODE=full');
+    expect(env).toContain('JOB_PROVIDER=none');
     expect(mcpConfig.mcpServers.codapult.args).toEqual([
       '-y',
       '@codapult/cli@latest',

@@ -2,18 +2,22 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Write the minimal app-owned env source modules required by CLI integration fixtures. */
-export function writeProjectEnvSources(root: string): void {
+export function writeProjectEnvSources(root) {
   mkdirSync(join(root, 'src/config'), { recursive: true });
   mkdirSync(join(root, 'src/lib/auth'), { recursive: true });
+  writeFileSync(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@/*': ['./src/*'] } } }, null, 2),
+  );
   writeFileSync(
     join(root, 'src/config/app.ts'),
     [
       'export function createAppConfig(environment = {}) {',
       "  const appUrl = environment.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';",
       '  return {',
-      "    appName: environment.NEXT_PUBLIC_APP_NAME ?? 'codapult',",
+      "    appName: 'acme',",
       '    appUrl,',
-      "    currency: environment.NEXT_PUBLIC_APP_CURRENCY ?? 'USD',",
+      "    currency: 'USD',",
       '    reverseProxyUrl: environment.NEXT_PUBLIC_APP_PROXY_URL,',
       '  };',
       '}',
@@ -31,13 +35,13 @@ export function writeProjectEnvSources(root: string): void {
       "  'ENABLE_TWO_FACTOR', 'AUTH_MAGIC_LINK', 'AUTH_PASSKEYS',",
       "  'ENABLE_AI', 'ENABLE_AI_CHAT', 'ENABLE_AI_RAG', 'ENABLE_AI_AGENTS',",
       "  'ENABLE_AI_BATCH', 'ENABLE_AI_PLAYGROUND', 'ENABLE_BLOG', 'ENABLE_TEAMS',",
-      "  'ENABLE_PROMOTIONS', 'ENABLE_SEO', 'ENABLE_COMPARE', 'ENABLE_DOCS', 'ENABLE_PLUGINS',",
+      "  'ENABLE_PROMOTIONS', 'ENABLE_SEO', 'ENABLE_DOCS', 'ENABLE_PLUGINS',",
       "  'ENABLE_ANALYTICS', 'ENABLE_WORKFLOWS',",
       '];',
       'export function createEnvSchema(environment = {}, { defaults = {} } = {}) {',
       "  const landing = environment.APP_MODE === 'landing';",
       "  const alwaysOn = new Set(['ENABLE_DOCS', 'ENABLE_BLOG', 'ENABLE_PROMOTIONS', 'ENABLE_PLUGINS']);",
-      "  const landingOnly = new Set(['ENABLE_SEO', 'ENABLE_COMPARE']);",
+      "  const landingOnly = new Set(['ENABLE_SEO']);",
       '  const defaultsByKey = {',
       "    APP_MODE: 'full', DB_PROVIDER: 'turso', AUTH_PROVIDER: landing ? 'none' : 'better-auth',",
       "    PAYMENT_PROVIDER: 'stripe', STORAGE_PROVIDER: 'local', JOB_PROVIDER: landing ? 'none' : 'memory',",
@@ -47,9 +51,9 @@ export function writeProjectEnvSources(root: string): void {
       "    ENABLE_AI: String(!landing), ENABLE_AI_CHAT: String(!landing), ENABLE_AI_RAG: 'false',",
       '    ENABLE_AI_AGENTS: String(!landing), ENABLE_AI_BATCH: String(!landing), ENABLE_AI_PLAYGROUND: String(!landing),',
       "    ENABLE_BLOG: 'true', ENABLE_TEAMS: String(!landing), ENABLE_PROMOTIONS: 'true',",
-      "    ENABLE_SEO: String(landing), ENABLE_COMPARE: String(landing), ENABLE_DOCS: 'true',",
+      "    ENABLE_SEO: String(landing), ENABLE_DOCS: 'true',",
       "    ENABLE_PLUGINS: 'true', ENABLE_ANALYTICS: String(!landing), ENABLE_WORKFLOWS: String(!landing),",
-      '    NEXT_PUBLIC_APP_NAME: defaults.appName, NEXT_PUBLIC_APP_URL: defaults.appUrl,',
+      '    NEXT_PUBLIC_APP_URL: defaults.appUrl,',
       '  };',
       '  return { shape: Object.fromEntries(keys.map((key) => [key, { parse: (value) => value ?? (',
       "    alwaysOn.has(key) ? 'true' : landingOnly.has(key) ? String(landing) : defaultsByKey[key]",

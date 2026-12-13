@@ -54,7 +54,6 @@ const FEATURE_DISPLAY_ORDER = [
   'experiments',
   'dripCampaigns',
   'plugins',
-  'compare',
   'seo',
   'graphql',
   'connect',

@@ -16,8 +16,8 @@ export function getCacheDir(projectRoot: string): string {
  * Derive a directory name from a git URL.
  *
  * Examples:
- *   git@github.com:org/codapult-plugin-onboarding.git → codapult-plugin-onboarding
- *   https://github.com/org/codapult-plugin-crm        → codapult-plugin-crm
+ *   git@github.com:org/codapult-plugin-crm.git → codapult-plugin-crm
+ *   https://github.com/org/codapult-plugin-crm → codapult-plugin-crm
  */
 export function dirNameFromGitUrl(url: string): string {
   const last = url.split('/').pop() ?? url;

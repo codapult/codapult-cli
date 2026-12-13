@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
-import { writeProjectEnvSources } from '../utils/test-project-env.js';
+import { writeProjectEnvSources } from '../../test-utils/project-env.mjs';
 import { buildEnvContent, getPresetNames, resolvePreset, setupCommand } from './setup.js';
 
 const projectRoot = mkdtempSync(join(tmpdir(), 'codapult-setup-env-schema-'));
@@ -12,7 +12,7 @@ writeProjectEnvSources(projectRoot);
 afterAll(() => rmSync(projectRoot, { recursive: true, force: true }));
 
 describe('setup presets', () => {
-  it('exposes the starter profiles', () => {
+  it('exposes the built-in setup presets', () => {
     expect(getPresetNames()).toEqual(
       expect.arrayContaining([
         'saas',
@@ -28,7 +28,7 @@ describe('setup presets', () => {
     );
   });
 
-  it('configures the AI SaaS profile', () => {
+  it('configures the AI SaaS preset', () => {
     const config = resolvePreset('ai-saas');
 
     expect(config.enableAI).toBe(true);
@@ -36,7 +36,7 @@ describe('setup presets', () => {
     expect(config.enableAgents).toBe(true);
   });
 
-  it('configures the B2B SaaS profile', () => {
+  it('configures the B2B SaaS preset', () => {
     const config = resolvePreset('b2b-saas');
 
     expect(config.enableSSO).toBe(true);
@@ -83,27 +83,54 @@ describe('setup presets', () => {
     expect(config.removeUnusedCode).toBe(true);
   });
 
-  it('sets demo mode for the demo preset', () => {
+  it('keeps full mode and disables in-memory jobs for the demo preset', () => {
     const config = resolvePreset('demo');
 
-    expect(config.appMode).toBe('demo');
+    expect(config.appMode).toBe('full');
     expect(config.authProvider).toBe('better-auth');
+    expect(config.jobProvider).toBe('none');
   });
 
   it('keeps full mode for custom presets by default', () => {
     expect(resolvePreset('enableAI=false').appMode).toBe('full');
   });
 
+  it.each(['authProvider=none', 'enableAuth=false'])(
+    'disables auth-dependent modules when auth is unavailable (%s)',
+    (preset) => {
+      const config = resolvePreset(preset);
+
+      expect(config.appMode).toBe('full');
+      expect(config.enableAuth).toBe(false);
+      expect(config.authProvider).toBe('none');
+      expect(config.ssoProvider).toBe('none');
+      expect([
+        config.enableSSO,
+        config.enableTeams,
+        config.enableConnect,
+        config.enableOnboarding,
+        config.enableWorkflows,
+        config.enableReferrals,
+        config.enableWebhooks,
+        config.enableAuditLog,
+        config.enableReports,
+        config.enableBranding,
+        config.enableTwoFactor,
+      ]).toEqual(Array.from({ length: 11 }, () => false));
+    },
+  );
+
   it('writes the selected app mode into generated env content', () => {
     const marketing = buildEnvContent(
-      '# APP_MODE="demo"\n',
+      '# APP_MODE="full"\n',
       resolvePreset('marketing'),
       projectRoot,
     );
-    const demo = buildEnvContent('# APP_MODE="demo"\n', resolvePreset('demo'), projectRoot);
+    const demo = buildEnvContent('# APP_MODE="full"\n', resolvePreset('demo'), projectRoot);
 
     expect(marketing).toContain('APP_MODE=landing');
-    expect(demo).toContain('APP_MODE=demo');
+    expect(demo).toContain('APP_MODE=full');
+    expect(demo).toContain('JOB_PROVIDER=none');
   });
 
   it('writes promotion and SEO feature flags when setup disables them', () => {
@@ -137,7 +164,7 @@ describe('setup presets', () => {
     mkdirSync(reportsDir, { recursive: true });
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'codapult' }));
     writeProjectEnvSources(root);
-    writeFileSync(join(root, '.env.example'), 'APP_MODE="full"\nNEXT_PUBLIC_APP_NAME="Codapult"\n');
+    writeFileSync(join(root, '.env.example'), 'APP_MODE="full"\n');
     writeFileSync(
       join(root, 'src/lib/db/schema.ts'),
       [

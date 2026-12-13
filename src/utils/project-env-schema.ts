@@ -1,7 +1,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import type { z } from 'zod';
 
@@ -89,12 +89,48 @@ function loadProjectSourceModule<T extends object>(
   }
 
   const absoluteRoot = resolve(root);
+  const tsconfigPath = resolve(absoluteRoot, 'tsconfig.json');
+  const tsconfigFile = ts.readConfigFile(tsconfigPath, (fileName) => ts.sys.readFile(fileName));
+  if (tsconfigFile.error) {
+    throw new Error(`Could not read project TypeScript config: ${relativePath}`, {
+      cause: ts.flattenDiagnosticMessageText(tsconfigFile.error.messageText, '\n'),
+    });
+  }
+  const compilerOptions = ts.parseJsonConfigFileContent(
+    tsconfigFile.config,
+    ts.sys,
+    absoluteRoot,
+    undefined,
+    tsconfigPath,
+  ).options;
   const projectRequire = createRequire(resolve(absoluteRoot, 'package.json'));
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
       try {
         return nextResolve(specifier, context);
       } catch (error) {
+        const parentUrl = context.parentURL;
+        if (parentUrl?.startsWith('file:')) {
+          const parentPath = fileURLToPath(parentUrl);
+          const mappedModule = ts.resolveModuleName(
+            specifier,
+            parentPath,
+            compilerOptions,
+            ts.sys,
+          ).resolvedModule;
+          const mappedPath = mappedModule?.resolvedFileName;
+          const mappedRelativePath = mappedPath && relative(absoluteRoot, mappedPath);
+          if (
+            mappedPath &&
+            !mappedPath.endsWith('.d.ts') &&
+            mappedRelativePath !== '..' &&
+            !mappedRelativePath?.startsWith(`..${sep}`) &&
+            !isAbsolute(mappedRelativePath ?? '')
+          ) {
+            return { url: pathToFileURL(mappedPath).href, shortCircuit: true };
+          }
+        }
+
         if (!specifier.startsWith('.') || extname(specifier)) throw error;
         const resolved = nextResolve(`${specifier}.ts`, context);
         if (

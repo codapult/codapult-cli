@@ -31,7 +31,7 @@ function emptyLine(): boolean {
 export interface ProjectConfig {
   appName: string;
   appUrl: string;
-  appMode: 'app' | 'landing' | 'full' | 'demo';
+  appMode: 'app' | 'landing' | 'full';
   authProvider: 'better-auth' | 'kinde' | 'none';
   paymentProvider: 'stripe' | 'lemonsqueezy' | 'polar';
   ssoProvider: 'jackson' | 'none';
@@ -53,7 +53,6 @@ export interface ProjectConfig {
   enableDocs: boolean;
   enableExperiments: boolean;
   enableFeatureRequests: boolean;
-  enableCompare: boolean;
   enableConnect: boolean;
   enableEventStore: boolean;
   enableOtel: boolean;
@@ -133,7 +132,6 @@ const BUILT_IN_PRESETS = {
     enableChangelog: false,
     enableWaitlist: false,
     enableFeatureRequests: false,
-    enableCompare: false,
     removeUnusedCode: true,
   },
   'content-saas': {
@@ -147,7 +145,6 @@ const BUILT_IN_PRESETS = {
     enableChangelog: true,
     enableWaitlist: true,
     enableFeatureRequests: false,
-    enableCompare: false,
     enableWebhooks: true,
     enableAuditLog: true,
     removeUnusedCode: true,
@@ -191,12 +188,12 @@ const BUILT_IN_PRESETS = {
     enableBlog: true,
     enablePromotions: true,
     enableSeo: true,
-    enableCompare: true,
     removeUnusedCode: true,
   },
   demo: {
-    appMode: 'demo',
+    appMode: 'full',
     authProvider: 'better-auth',
+    jobProvider: 'none',
   },
 } satisfies Record<string, Partial<ProjectConfig>>;
 
@@ -231,7 +228,6 @@ const DEFAULT_CONFIG: ProjectConfig = {
   enableDocs: true,
   enableExperiments: true,
   enableFeatureRequests: true,
-  enableCompare: false,
   enableConnect: true,
   enableEventStore: true,
   enableOtel: true,
@@ -260,15 +256,6 @@ function parsePresetValue(raw: string): Partial<ProjectConfig> {
     .filter(Boolean);
   const result: Record<string, unknown> = {};
 
-  // if (parts.length === 1 && !parts[0].includes('=')) {
-  //   const name = parts[0];
-  //   if (!(name in BUILT_IN_PRESETS)) {
-  //     fail(`Unknown preset: "${name}". Available: ${Object.keys(BUILT_IN_PRESETS).join(', ')}`);
-  //     process.exit(1);
-  //   }
-  //   return BUILT_IN_PRESETS[name];
-  // }
-
   let base: Partial<ProjectConfig> = {};
   for (const part of parts) {
     if (!part.includes('=')) {
@@ -292,8 +279,21 @@ export function resolvePreset(raw: string): ProjectConfig {
   const overrides = parsePresetValue(raw);
   const config = { ...DEFAULT_CONFIG, ...overrides };
 
-  if (config.authProvider === 'none') {
+  if (!config.enableAuth || config.authProvider === 'none') {
     config.enableAuth = false;
+    config.authProvider = 'none';
+    config.ssoProvider = 'none';
+    config.enableSSO = false;
+    config.enableTeams = false;
+    config.enableConnect = false;
+    config.enableOnboarding = false;
+    config.enableWorkflows = false;
+    config.enableReferrals = false;
+    config.enableWebhooks = false;
+    config.enableAuditLog = false;
+    config.enableReports = false;
+    config.enableBranding = false;
+    config.enableTwoFactor = false;
   }
   if (!config.enableAI) {
     config.enableAiChat = false;
@@ -357,7 +357,7 @@ const MODULE_REMOVALS: {
       'src/lib/ai',
       'src/app/api/ai',
     ],
-    label: 'AI Chat',
+    label: 'AI Platform',
   },
   {
     key: 'enableAiChat',
@@ -536,15 +536,6 @@ const MODULE_REMOVALS: {
     label: 'Feature Requests',
   },
   {
-    key: 'enableCompare',
-    paths: [
-      `${APP}/(public)/(marketing)/compare`,
-      'src/components/marketing/compare',
-      'src/config/competitor-comparison.ts',
-    ],
-    label: 'Compare',
-  },
-  {
     key: 'enableConnect',
     paths: [
       `${APP}/(protected)/(dashboard)/dashboard/connect`,
@@ -618,7 +609,6 @@ const MODULE_REMOVALS: {
   {
     key: ['enablePromotions', 'enableReferrals'],
     paths: [
-      'src/components/marketing/PromotionErrorToast.tsx',
       'src/lib/promotions',
       'src/lib/payments/promotion-checkout.ts',
       'src/lib/payments/promotion-webhook.ts',
@@ -696,11 +686,9 @@ const MODULE_REMOVALS: {
   {
     key: 'enablePlugins',
     paths: [
-      // `${APP}/(public)/(marketing)/plugins`,
       `${APP}/(protected)/(dashboard)/dashboard/plugins`,
-      // 'src/components/marketing/plugins/PluginsShowcase.tsx',
-      // 'src/components/marketing/plugins/PluginDetail.tsx',
       'src/components/dashboard/PluginMarketplace.tsx',
+      'src/config/plugin-marketplace-customization.ts',
       'src/lib/plugins/marketplace.ts',
       'plugins/example-analytics',
     ],
@@ -708,13 +696,8 @@ const MODULE_REMOVALS: {
   },
   {
     key: 'enableSeo',
-    paths: [
-      'src/app/robots.ts',
-      'src/app/robots.test.ts',
-      'src/app/sitemap.ts',
-      'src/app/sitemap.test.ts',
-    ],
-    label: 'SEO robots route',
+    paths: ['src/app/robots.txt', 'src/lib/seo/robots.ts', 'src/app/sitemap.ts'],
+    label: 'SEO routes',
   },
 ];
 
@@ -728,7 +711,6 @@ const CONFIG_FEATURE_KEYS = {
   enableBlog: 'blog',
   enableWaitlist: 'waitlist',
   enableFeatureRequests: 'featureRequests',
-  enableCompare: 'compare',
   enableAI: 'ai',
   enableAiChat: 'aiChat',
   enableRAG: 'aiRag',
@@ -761,11 +743,7 @@ const CONFIG_FEATURE_KEYS = {
 // codapult:prune:end {key[,key...]}
 const PRUNE_MARKER_FILES = [
   'src/app/sitemap.ts',
-  'src/app/sitemap.test.ts',
   'src/app/(marketing)/llms.txt/route.ts',
-  'src/app/(marketing)/llms.txt/route.test.ts',
-  'src/app/api/checkout/route.ts',
-  'src/app/api/checkout/route.test.ts',
   'src/app/api/auth/sso/callback/route.ts',
   'src/app/api/auth/sso/callback/route.test.ts',
   'src/app/api/webhooks/stripe/route.ts',
@@ -780,7 +758,6 @@ const PRUNE_MARKER_FILES = [
   'src/app/api/ai/search/route.ts',
   'src/components/auth/AuthForm.tsx',
   'src/components/marketing/Footer.tsx',
-  'src/components/marketing/landing/PricingSection.tsx',
   'src/components/MdxContent.tsx',
   'src/components/dashboard/sidebar/Sidebar.tsx',
   'src/components/dashboard/sidebar/SidebarContent.tsx',
@@ -859,7 +836,6 @@ const PRUNE_MARKER_FILES = [
   'src/lib/proxy/referrals.ts',
   'src/config/env.ts',
   'src/config/navigation.ts',
-  'src/config/marketing.test.ts',
   'src/config/env-schema.ts',
   'src/instrumentation.ts',
   'scripts/seed.ts',
@@ -868,7 +844,6 @@ const PRUNE_MARKER_FILES = [
 export function buildEnvContent(content: string, config: ProjectConfig, root: string): string {
   let result = content;
   const replacements: Record<string, string | undefined> = {
-    NEXT_PUBLIC_APP_NAME: config.appName,
     NEXT_PUBLIC_APP_URL: config.appUrl,
     APP_MODE: config.appMode,
     AUTH_PROVIDER: config.authProvider,
@@ -1225,7 +1200,6 @@ async function interactiveSetup(): Promise<ProjectConfig> {
     enableDocs: await confirm(iface, 'Enable Documentation module?'),
     enableExperiments: await confirm(iface, 'Enable A/B Testing?'),
     enableFeatureRequests: await confirm(iface, 'Enable Feature Request board?'),
-    enableCompare: await confirm(iface, 'Enable competitor comparison pages (/compare)?', false),
     enableConnect: authEnabled && (await confirm(iface, 'Enable Stripe Connect (marketplace)?')),
     enableEventStore: await confirm(iface, 'Enable Event Store (event sourcing)?'),
     enableOtel: await confirm(iface, 'Enable OpenTelemetry tracing?'),
@@ -1259,7 +1233,6 @@ async function interactiveSetup(): Promise<ProjectConfig> {
 
 interface SetupOptions extends Pick<ProjectEnvOptions, 'envFile'> {
   preset?: string;
-  // cleanPruneMarkers?: boolean;
 }
 
 export async function setupCommand(options: SetupOptions): Promise<void> {

@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -6,11 +6,11 @@ import process from 'node:process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../dist/mcp/server-factory.js';
+import { writeProjectEnvSources } from '../test-utils/project-env.mjs';
 
 const source = mkdtempSync(join(tmpdir(), 'codapult-golden-source-'));
 const workspace = mkdtempSync(join(tmpdir(), 'codapult-golden-workspace-'));
 const project = join(workspace, 'golden-project');
-const createCli = resolve('../codapult-create/dist/index.js');
 
 function run(command, args, cwd, env = {}) {
   return execFileSync(command, args, {
@@ -30,13 +30,9 @@ function parseToolText(result) {
 }
 
 function createSourceFixture() {
-  mkdirSync(join(source, 'src/config'), { recursive: true });
+  writeProjectEnvSources(source);
   mkdirSync(join(source, 'test'), { recursive: true });
-  writeFileSync(join(source, '.env.example'), 'APP_MODE="full"\nNEXT_PUBLIC_APP_NAME="Codapult"\n');
-  writeFileSync(
-    join(source, 'src/config/app.ts'),
-    "export const appConfig = { appName: 'Codapult', appUrl: 'http://localhost:3000' } as const;\n",
-  );
+  writeFileSync(join(source, '.env.example'), 'APP_MODE="full"\n');
   writeFileSync(
     join(source, 'test/golden-path.test.mjs'),
     "import test from 'node:test';\n\ntest('scaffold test passes', () => {});\n",
@@ -85,14 +81,33 @@ async function waitForHealth(url, timeoutMs = 10_000) {
 }
 
 async function main() {
-  createSourceFixture();
-  run(process.execPath, [createCli, 'golden-project'], workspace, {
-    CODAPULT_CREATE_REPOSITORY_URL: source,
-    CODAPULT_CREATE_SETUP_COMMAND: `${process.execPath} ${resolve('../codapult-cli/dist/index.js')} setup --preset demo`,
-    CODAPULT_CREATE_SKIP_INSTALL: 'true',
+  execSync('pnpm --dir ../codapult-create build', {
+    cwd: process.cwd(),
+    env: { ...process.env, COREPACK_ENABLE_PROJECT_SPEC: '0' },
+    stdio: 'inherit',
   });
+  const { main: createProject } = await import('../../codapult-create/dist/index.js');
+
+  createSourceFixture();
+  await createProject({
+    projectName: 'golden-project',
+    workingDirectory: workspace,
+    repositoryUrl: source,
+    setup: (projectDirectory) =>
+      execFileSync(
+        process.execPath,
+        [resolve('../codapult-cli/dist/index.js'), 'setup', '--preset', 'demo'],
+        { cwd: projectDirectory, stdio: 'inherit' },
+      ),
+    skipInstall: true,
+  });
+  const envPath = join(project, '.env.local');
+  if (!existsSync(envPath)) {
+    throw new Error('create/setup did not write .env.local');
+  }
   process.chdir(project);
-  if (!readFileSync(join(project, '.env.local'), 'utf8').includes('APP_MODE=demo')) {
+  const generatedEnv = readFileSync(envPath, 'utf8');
+  if (!generatedEnv.includes('APP_MODE=full') || !generatedEnv.includes('JOB_PROVIDER=none')) {
     throw new Error('setup did not write the selected preset');
   }
   if (!existsSync(join(project, '.cursor/mcp.json'))) {

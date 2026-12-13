@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RECIPES, recipeShowCommand } from './recipes.js';
 
 describe('starter recipes', () => {
-  it('has a setup recipe for each supported profile', () => {
+  it('has a setup recipe for each supported preset', () => {
     expect(Object.keys(RECIPES)).toEqual([
       'saas',
       'ai-saas',
@@ -19,7 +19,7 @@ describe('starter recipes', () => {
   });
 
   it('shows the selected recipe steps', () => {
-    const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
     recipeShowCommand('ai-saas');
 
