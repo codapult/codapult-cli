@@ -110,8 +110,11 @@ function loadProjectSourceModule<T extends object>(
         return nextResolve(specifier, context);
       } catch (error) {
         const parentUrl = context.parentURL;
-        if (parentUrl?.startsWith('file:')) {
-          const parentPath = fileURLToPath(parentUrl);
+        if (parentUrl?.startsWith('file:') || !specifier.startsWith('.')) {
+          // Some Node CJS loader-hook contexts omit parentURL for nested
+          // require() calls. TS path aliases are project-root mappings, so the
+          // entry module is a safe containing-file fallback in that case.
+          const parentPath = parentUrl?.startsWith('file:') ? fileURLToPath(parentUrl) : sourcePath;
           const mappedModule = ts.resolveModuleName(
             specifier,
             parentPath,
