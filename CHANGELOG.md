@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.4](https://github.com/codapult/codapult-cli/compare/v0.23.3...v0.23.4) (2026-12-17)
+
+### Bug Fixes
+
+* improve module resolution handling for nested require calls ([f243668](https://github.com/codapult/codapult-cli/commit/f2436681e3c5a2a04ea787b57570c70965ae88af))
+* **plugins:** update plugin name example in input schema description ([ecf40c5](https://github.com/codapult/codapult-cli/commit/ecf40c578bd031d5c0af274907ce2e3ec3a00c99))
+* **tests:** correct expected plugin name in dirNameFromGitUrl test ([2dd1b74](https://github.com/codapult/codapult-cli/commit/2dd1b747ca39ffeb66ae7bec96f29daac3b9b93e))
+
 ## [0.23.3](https://github.com/codapult/codapult-cli/compare/v0.23.2...v0.23.3) (2026-12-03)
 
 ### Bug Fixes

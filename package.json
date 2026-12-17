@@ -1,6 +1,6 @@
 {
   "name": "@codapult/cli",
-  "version": "0.23.3",
+  "version": "0.23.4",
   "description": "Next.js SaaS CLI and MCP server for Codapult boilerplate projects, with setup, plugins, database, deployment, and AI-agent architecture guardrails",
   "license": "MIT",
   "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
