@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('dirNameFromGitUrl', () => {
   it('extracts name from SSH URL with .git suffix', () => {
     expect(dirNameFromGitUrl('git@github.com:org/codapult-plugin-crm.git')).toBe(
-      'codapult-plugin-onboarding',
+      'codapult-plugin-crm',
     );
   });
 
