@@ -158,13 +158,53 @@ describe('setup presets', () => {
     const previousCwd = process.cwd();
     const root = mkdtempSync(join(tmpdir(), 'codapult-setup-'));
     const reportsDir = join(root, 'src/app/[locale]/(protected)/(dashboard)/dashboard/reports');
+    const authDependentApiDirs = [
+      'src/app/api/account',
+      'src/app/api/notifications/poll',
+      'src/app/api/notifications/stream',
+      'src/app/api/trpc/[trpc]',
+      'src/app/api/upload',
+    ];
 
     mkdirSync(join(root, 'src/config'), { recursive: true });
     mkdirSync(join(root, 'src/lib/db'), { recursive: true });
+    mkdirSync(join(root, 'src/lib/actions'), { recursive: true });
+    mkdirSync(join(root, 'src/lib/notifications'), { recursive: true });
+    mkdirSync(join(root, 'src/lib/trpc'), { recursive: true });
+    mkdirSync(join(root, 'src/hooks'), { recursive: true });
     mkdirSync(reportsDir, { recursive: true });
+    for (const directory of authDependentApiDirs) {
+      mkdirSync(join(root, directory), { recursive: true });
+      writeFileSync(join(root, directory, 'route.ts'), 'export function GET() {}\n');
+    }
+    mkdirSync(join(root, 'src/app/api/app-session'), { recursive: true });
+    writeFileSync(join(root, 'src/app/api/app-session/route.ts'), 'export function GET() {}\n');
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'codapult' }));
     writeProjectEnvSources(root);
     writeFileSync(join(root, '.env.example'), 'APP_MODE="full"\n');
+    writeFileSync(join(root, 'src/lib/actions/notifications.ts'), 'export {};\n');
+    writeFileSync(join(root, 'src/lib/notifications/index.ts'), 'export {};\n');
+    writeFileSync(join(root, 'src/lib/trpc/index.ts'), 'export {};\n');
+    writeFileSync(join(root, 'src/hooks/useRealtimeNotifications.ts'), 'export {};\n');
+    writeFileSync(
+      join(root, 'src/app/[locale]/layout-base.tsx'),
+      [
+        '// codapult:prune:start enableAuth',
+        "import { TRPCQueryProvider } from '@/lib/trpc';",
+        '// codapult:prune:end enableAuth',
+        'export function LayoutBase({ children }) {',
+        '  return (',
+        '    <>',
+        '      {/* codapult:prune:start enableAuth */}',
+        '      <TRPCQueryProvider>{children}</TRPCQueryProvider>',
+        '      {/* codapult:prune:replace */}',
+        '      {/* {children} */}',
+        '      {/* codapult:prune:end enableAuth */}',
+        '    </>',
+        '  );',
+        '}',
+      ].join('\n'),
+    );
     writeFileSync(
       join(root, 'src/lib/db/schema.ts'),
       [
@@ -227,6 +267,7 @@ describe('setup presets', () => {
       const schemaPg = readFileSync(join(root, 'src/lib/db/schema-pg.ts'), 'utf8');
       const navigation = readFileSync(join(root, 'src/config/navigation.ts'), 'utf8');
       const proxy = readFileSync(join(root, 'src/proxy.ts'), 'utf8');
+      const layoutBase = readFileSync(join(root, 'src/app/[locale]/layout-base.tsx'), 'utf8');
       const mcp = JSON.parse(readFileSync(join(root, '.cursor/mcp.json'), 'utf8')) as {
         mcpServers: { codapult: { args: string[] } };
       };
@@ -243,7 +284,42 @@ describe('setup presets', () => {
       expect(navigation).toContain('/dashboard');
       expect(proxy).not.toContain('/api/ai');
       expect(existsSync(reportsDir)).toBe(false);
+      expect(authDependentApiDirs.every((directory) => !existsSync(join(root, directory)))).toBe(
+        true,
+      );
+      expect(existsSync(join(root, 'src/app/api/app-session/route.ts'))).toBe(true);
+      expect(layoutBase).not.toContain('TRPCQueryProvider');
+      expect(existsSync(join(root, 'src/lib/trpc'))).toBe(false);
+      expect(existsSync(join(root, 'src/lib/notifications'))).toBe(false);
+      expect(existsSync(join(root, 'src/hooks/useRealtimeNotifications.ts'))).toBe(false);
       expect(mcp.mcpServers.codapult.args).toEqual(['-y', '@codapult/cli@latest', 'mcp-server']);
+    } finally {
+      process.chdir(previousCwd);
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    'enableSSO=false;enableTeams=true;removeUnusedCode=true',
+    'enableSSO=true;enableTeams=false;removeUnusedCode=true',
+  ])('removes SCIM API code when an owning feature is disabled (%s)', async (preset) => {
+    const previousCwd = process.cwd();
+    const root = mkdtempSync(join(tmpdir(), 'codapult-setup-scim-'));
+    const scimRoute = join(root, 'src/app/api/scim/[...path]/route.ts');
+
+    mkdirSync(join(root, 'src/lib/scim'), { recursive: true });
+    mkdirSync(join(root, 'src/app/api/scim/[...path]'), { recursive: true });
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'codapult' }));
+    writeProjectEnvSources(root);
+    writeFileSync(join(root, 'src/lib/scim/index.ts'), 'export {};\n');
+    writeFileSync(scimRoute, 'export function GET() {}\n');
+
+    try {
+      process.chdir(root);
+      await setupCommand({ preset, envFile: false });
+
+      expect(existsSync(scimRoute)).toBe(false);
+      expect(existsSync(join(root, 'src/lib/scim'))).toBe(false);
     } finally {
       process.chdir(previousCwd);
       rmSync(root, { recursive: true, force: true });
