@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.5](https://github.com/codapult/codapult-cli/compare/v0.23.4...v0.23.5) (2026-12-23)
+
+### Bug Fixes
+
+* prune auth-dependent API routes ([331f739](https://github.com/codapult/codapult-cli/commit/331f7398d9a44ee252afd7a87ff7a317cad4ee7e))
+
 ## [0.23.4](https://github.com/codapult/codapult-cli/compare/v0.23.3...v0.23.4) (2026-12-17)
 
 ### Bug Fixes
