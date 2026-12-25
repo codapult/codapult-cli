@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.6](https://github.com/codapult/codapult-cli/compare/v0.23.5...v0.23.6) (2026-12-25)
+
+### Bug Fixes
+
+* prune changelog file with disabled feature ([ba04f2a](https://github.com/codapult/codapult-cli/commit/ba04f2a8726fb6e0693a663aa023d7f0d643e1b9))
+
 ## [0.23.5](https://github.com/codapult/codapult-cli/compare/v0.23.4...v0.23.5) (2026-12-23)
 
 ### Bug Fixes
