@@ -525,6 +525,7 @@ const MODULE_REMOVALS: {
       `${APP}/(public)/(marketing)/changelog`,
       'src/app/api/changelog',
       'src/components/dashboard/ChangelogWidget.tsx',
+      'CHANGELOG.md',
     ],
     label: 'Changelog',
   },
