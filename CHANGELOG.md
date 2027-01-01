@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.24.0](https://github.com/codapult/codapult-cli/compare/v0.23.6...v0.24.0) (2027-01-01)
+
+### Features
+
+* add SEO enable flag to built-in presets ([9344adf](https://github.com/codapult/codapult-cli/commit/9344adf99e625e028d780989bae039c75f51a8dc))
+
 ## [0.23.6](https://github.com/codapult/codapult-cli/compare/v0.23.5...v0.23.6) (2026-12-25)
 
 ### Bug Fixes
