@@ -194,6 +194,7 @@ const BUILT_IN_PRESETS = {
     appMode: 'full',
     authProvider: 'better-auth',
     jobProvider: 'none',
+    enableSeo: false,
   },
 } satisfies Record<string, Partial<ProjectConfig>>;
 
